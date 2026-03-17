@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TempMail — Disposable Email</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #030712;
+  --s1: #0d1117;
+  --s2: #161b22;
+  --s3: #1c2128;
+  --border: #21262d;
+  --a1: #00ff88;
+  --a2: #00d4ff;
+  --a3: #ff6b35;
+  --text: #e6edf3;
+  --muted: #7d8590;
+  --muted2: #9ea8b3;
+  --glow: rgba(0,255,136,0.12);
+  --glow2: rgba(0,212,255,0.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Manrope',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 40% at 15% 15%,rgba(0,255,136,.06) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 30% at 85% 85%,rgba(0,212,255,.06) 0%,transparent 60%);
+}
+
+/* Scanline effect */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px);
+}
+
+.wrap{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:0 16px 60px;}
+
+/* ── HEADER ── */
+header{padding:28px 0 0;display:flex;align-items:center;justify-content:space-between;margin-bottom:32px;}
+
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{
+  width:36px;height:36px;background:var(--a1);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;box-shadow:0 0 16px rgba(0,255,136,.3);
+}
+.logo-text{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.1rem;color:var(--text);}
+.logo-text span{color:var(--a1);}
+
+.status-dot{
+  display:flex;align-items:center;gap:6px;
+  font-size:.75rem;color:var(--muted2);font-family:'JetBrains Mono',monospace;
+}
+.dot-live{width:7px;height:7px;border-radius:50%;background:var(--a1);box-shadow:0 0 8px var(--a1);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+
+/* ── EMAIL CARD ── */
+.email-card{
+  background:var(--s1);border:1px solid var(--border);border-radius:16px;
+  padding:24px;margin-bottom:20px;
+  box-shadow:0 0 0 1px rgba(0,255,136,.05),0 8px 32px rgba(0,0,0,.4);
+}
+
+.email-label{
+  font-size:.7rem;font-weight:700;color:var(--muted);letter-spacing:.12em;
+  text-transform:uppercase;margin-bottom:12px;font-family:'JetBrains Mono',monospace;
+}
+
+.email-display{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+
+.email-address{
+  flex:1;background:var(--s2);border:1px solid var(--border);
+  border-radius:10px;padding:14px 16px;
+  font-family:'JetBrains Mono',monospace;font-size:1rem;font-weight:500;
+  color:var(--a1);letter-spacing:.02em;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;
+  box-shadow:inset 0 0 20px rgba(0,255,136,.03);
+  transition:box-shadow .3s;
+}
+.email-address:hover{box-shadow:inset 0 0 20px rgba(0,255,136,.08);}
+
+.icon-btn{
+  background:var(--s2);border:1px solid var(--border);color:var(--muted2);
+  width:46px;height:46px;border-radius:10px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:1rem;
+  transition:all .2s;flex-shrink:0;
+}
+.icon-btn:hover{border-color:var(--a1);color:var(--a1);box-shadow:0 0 12px rgba(0,255,136,.15);}
+
+.new-btn{
+  background:linear-gradient(135deg,var(--a1),var(--a2));color:#000;border:none;
+  padding:0 20px;height:46px;border-radius:10px;
+  font-family:'Manrope',sans-serif;font-weight:700;font-size:.85rem;
+  cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;
+}
+.new-btn:hover{opacity:.88;transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,255,136,.25);}
+.new-btn:active{transform:translateY(0);}
+
+/* Timer */
+.timer-row{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:14px;padding-top:14px;border-top:1px solid var(--border);
+}
+.timer-text{font-size:.78rem;color:var(--muted2);font-family:'JetBrains Mono',monospace;}
+.timer-val{color:var(--a1);}
+.timer-bar-wrap{flex:1;margin:0 14px;height:3px;background:var(--s3);border-radius:2px;overflow:hidden;}
+.timer-bar{height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:2px;width:100%;transition:width 1s linear;}
+.refresh-hint{font-size:.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+
+/* ── INBOX ── */
+.inbox-header{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;
+}
+.inbox-title{
+  font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.85rem;
+  color:var(--text);display:flex;align-items:center;gap:8px;
+}
+.mail-count{
+  background:var(--a1);color:#000;font-size:.65rem;font-weight:800;
+  padding:2px 7px;border-radius:20px;min-width:20px;text-align:center;
+}
+
+.refresh-btn{
+  background:transparent;border:1px solid var(--border);color:var(--muted2);
+  padding:6px 14px;border-radius:8px;font-size:.75rem;cursor:pointer;
+  font-family:'JetBrains Mono',monospace;transition:all .2s;
+  display:flex;align-items:center;gap:6px;
+}
+.refresh-btn:hover{border-color:var(--a2);color:var(--a2);}
+.refresh-btn.spinning .spin-icon{animation:spin .6s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── MAIL ITEMS ── */
+.inbox-empty{
+  background:var(--s1);border:1px dashed var(--border);border-radius:14px;
+  padding:48px 24px;text-align:center;
+}
+.inbox-empty .big{font-size:2.5rem;margin-bottom:12px;}
+.inbox-empty p{color:var(--muted2);font-size:.88rem;line-height:1.6;}
+.inbox-empty small{color:var(--muted);font-size:.75rem;font-family:'JetBrains Mono',monospace;}
+
+.mail-item{
+  background:var(--s1);border:1px solid var(--border);border-radius:12px;
+  padding:16px 18px;margin-bottom:8px;cursor:pointer;
+  transition:all .2s;animation:fadeUp .3s ease both;
+}
+.mail-item:hover{border-color:rgba(0,255,136,.3);background:var(--s2);transform:translateY(-1px);}
+.mail-item.unread{border-left:3px solid var(--a1);}
+.mail-item.read{opacity:.8;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.mail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.mail-from{font-size:.82rem;font-weight:600;color:var(--a2);font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+.mail-time{font-size:.72rem;color:var(--muted);font-family:'JetBrains Mono',monospace;flex-shrink:0;}
+.mail-subject{font-size:.9rem;font-weight:600;color:var(--text);margin-bottom:4px;}
+.mail-preview{font-size:.78rem;color:var(--muted2);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.unread-badge{
+  width:7px;height:7px;border-radius:50%;background:var(--a1);
+  flex-shrink:0;margin-top:4px;box-shadow:0 0 6px var(--a1);
+}
+
+/* ── MAIL DETAIL ── */
+.mail-detail{
+  background:var(--s1);border:1px solid var(--border);border-radius:14px;
+  overflow:hidden;margin-bottom:8px;animation:fadeUp .3s ease;
+}
+.detail-header{
+  background:var(--s2);border-bottom:1px solid var(--border);
+  padding:16px 18px;
+}
+.detail-back{
+  background:transparent;border:none;color:var(--muted2);cursor:pointer;
+  font-size:.8rem;font-family:'Manrope',sans-serif;padding:0;
+  display:flex;align-items:center;gap:6px;margin-bottom:10px;
+  transition:color .2s;
+}
+.detail-back:hover{color:var(--a1);}
+.detail-subject{font-size:1rem;font-weight:700;color:var(--text);margin-bottom:8px;}
+.detail-meta{display:flex;flex-wrap:wrap;gap:10px;}
+.meta-item{font-size:.75rem;color:var(--muted2);font-family:'JetBrains Mono',monospace;}
+.meta-item span{color:var(--a2);}
+.detail-body{
+  padding:20px 18px;font-size:.88rem;line-height:1.7;color:var(--muted2);
+  white-space:pre-wrap;word-break:break-word;max-height:400px;overflow-y:auto;
+}
+.detail-html{padding:0;}
+.detail-html iframe{width:100%;height:400px;border:none;background:white;border-radius:0 0 14px 14px;}
+
+/* ── LOADING ── */
+.load-row{display:flex;align-items:center;gap:10px;padding:16px 0;color:var(--muted2);font-size:.82rem;}
+.mini-spin{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--a1);border-radius:50%;animation:spin .6s linear infinite;flex-shrink:0;}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--s2);border:1px solid var(--a1);color:var(--text);
+  padding:10px 22px;border-radius:10px;font-size:.83rem;z-index:999;
+  white-space:nowrap;box-shadow:0 4px 20px rgba(0,255,136,.15);
+  font-family:'JetBrains Mono',monospace;
+  animation:toastIn .3s ease;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">📧</div>
+      <div class="logo-text">Temp<span>Mail</span></div>
+    </div>
+    <div class="status-dot">
+      <div class="dot-live"></div>
+      <span id="statusText">LIVE</span>
+    </div>
+  </header>
+
+  <!-- Email Card -->
+  <div class="email-card">
+    <div class="email-label">⚡ Teri Temporary Email Address</div>
+    <div class="email-display">
+      <div class="email-address" id="emailAddr">Generating...</div>
+      <button class="icon-btn" onclick="copyEmail()" title="Copy karo">📋</button>
+      <button class="new-btn" onclick="newEmail()">🔄 Naya Email</button>
+    </div>
+    <div class="timer-row">
+      <span class="timer-text">Expires: <span class="timer-val" id="timerVal">10:00</span></span>
+      <div class="timer-bar-wrap"><div class="timer-bar" id="timerBar"></div></div>
+      <span class="refresh-hint">Auto refresh: 15s</span>
+    </div>
+  </div>
+
+  <!-- Inbox -->
+  <div class="inbox-header">
+    <div class="inbox-title">
+      📬 Inbox
+      <span class="mail-count" id="mailCount">0</span>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="checkInbox()">
+      <span class="spin-icon">↻</span> Refresh
+    </button>
+  </div>
+
+  <div id="inboxArea">
+    <div class="inbox-empty">
+      <div class="big">📭</div>
+      <p>Inbox khali hai abhi<br>Email address copy karo aur kisi site pe use karo</p>
+      <br>
+      <small>Auto-refresh ho raha hai har 15 seconds mein</small>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── 1secmail domains ──
+const DOMAINS = ['1secmail.com','1secmail.org','1secmail.net','wwjmp.com','esiix.com'];
+
+let currentEmail = '';
+let currentUser = '';
+let currentDomain = '';
+let mails = [];
+let timerSec = 600;
+let timerInterval, autoRefreshInterval;
+
+// ── INIT ──
+window.onload = () => {
+  const saved = localStorage.getItem('tmpmail_email');
+  const savedTime = localStorage.getItem('tmpmail_time');
+  if (saved && savedTime) {
+    const elapsed = Math.floor((Date.now() - parseInt(savedTime)) / 1000);
+    const remaining = 600 - elapsed;
+    if (remaining > 30) {
+      currentEmail = saved;
+      [currentUser, currentDomain] = saved.split('@');
+      timerSec = remaining;
+      showEmail();
+      startTimer();
+      checkInbox();
+      startAutoRefresh();
+      return;
+    }
+  }
+  generateEmail();
+};
+
+// ── GENERATE ──
+function generateEmail() {
+  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  const len = 8 + Math.floor(Math.random() * 5);
+  let user = '';
+  for (let i = 0; i < len; i++) user += chars[Math.floor(Math.random() * chars.length)];
+  const domain = DOMAINS[Math.floor(Math.random() * DOMAINS.length)];
+
+  currentUser = user;
+  currentDomain = domain;
+  currentEmail = `${user}@${domain}`;
+
+  localStorage.setItem('tmpmail_email', currentEmail);
+  localStorage.setItem('tmpmail_time', Date.now().toString());
+
+  timerSec = 600;
+  mails = [];
+
+  showEmail();
+  clearTimer();
+  startTimer();
+  clearAutoRefresh();
+  startAutoRefresh();
+
+  document.getElementById('inboxArea').innerHTML = `
+    <div class="inbox-empty">
+      <div class="big">📭</div>
+      <p>Inbox khali hai abhi<br>Email address copy karo aur kisi site pe use karo</p>
+      <br><small>Auto-refresh ho raha hai har 15 seconds mein</small>
+    </div>`;
+  document.getElementById('mailCount').textContent = '0';
+
+  checkInbox();
+}
+
+function showEmail() {
+  document.getElementById('emailAddr').textContent = currentEmail;
+}
+
+function newEmail() {
+  if (!confirm('Naya email generate karo? Purane emails delete ho jayenge!')) return;
+  generateEmail();
+  showToast('✅ Naya email generate hua!');
+}
+
+function copyEmail() {
+  navigator.clipboard.writeText(currentEmail)
+    .then(() => showToast('✅ Email copied!'))
+    .catch(() => {
+      // Fallback
+      const el = document.createElement('textarea');
+      el.value = currentEmail;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      el.remove();
+      showToast('✅ Email copied!');
+    });
+}
+
+// ── TIMER ──
+function startTimer() {
+  clearTimer();
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    timerSec--;
+    if (timerSec <= 0) {
+      timerSec = 0;
+      clearTimer();
+      showToast('⚠️ Email expired! Naya generate karo.');
+    }
+    updateTimerUI();
+  }, 1000);
+}
+
+function clearTimer() { if (timerInterval) clearInterval(timerInterval); }
+
+function updateTimerUI() {
+  const m = Math.floor(timerSec / 60);
+  const s = timerSec % 60;
+  document.getElementById('timerVal').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  const pct = (timerSec / 600) * 100;
+  document.getElementById('timerBar').style.width = pct + '%';
+  const bar = document.getElementById('timerBar');
+  if (pct > 50) bar.style.background = 'linear-gradient(90deg,var(--a1),var(--a2))';
+  else if (pct > 20) bar.style.background = 'linear-gradient(90deg,var(--a3),#ffaa00)';
+  else bar.style.background = '#ef4444';
+}
+
+// ── AUTO REFRESH ──
+function startAutoRefresh() {
+  clearAutoRefresh();
+  autoRefreshInterval = setInterval(checkInbox, 15000);
+}
+function clearAutoRefresh() { if (autoRefreshInterval) clearInterval(autoRefreshInterval); }
+
+// ── CHECK INBOX ──
+async function checkInbox() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+
+  try {
+    const url = `https://www.1secmail.com/api/v1/?action=getMessages&login=${currentUser}&domain=${currentDomain}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('API error');
+    const data = await res.json();
+
+    if (data.length > mails.length) {
+      // New mail!
+      showToast(`📬 ${data.length - mails.length} naya email aaya!`);
+    }
+
+    mails = data;
+    document.getElementById('mailCount').textContent = mails.length;
+    renderInbox();
+  } catch (e) {
+    // Silently fail — just show current state
+  }
+
+  btn.classList.remove('spinning');
+}
+
+// ── RENDER INBOX ──
+let readIds = new Set(JSON.parse(localStorage.getItem('tmpmail_read') || '[]'));
+
+function renderInbox() {
+  const area = document.getElementById('inboxArea');
+
+  if (mails.length === 0) {
+    area.innerHTML = `
+      <div class="inbox-empty">
+        <div class="big">📭</div>
+        <p>Inbox khali hai abhi<br>Email address copy karo aur kisi site pe use karo</p>
+        <br><small>Auto-refresh: 15 seconds</small>
+      </div>`;
+    return;
+  }
+
+  let html = '';
+  mails.slice().reverse().forEach((mail, i) => {
+    const isRead = readIds.has(mail.id);
+    const date = new Date(mail.date);
+    const timeStr = formatTime(date);
+    html += `
+    <div class="mail-item ${isRead ? 'read' : 'unread'}" onclick="openMail(${mail.id})" style="animation-delay:${i*0.05}s">
+      <div class="mail-top">
+        <div class="mail-from">${escH(mail.from)}</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="mail-time">${timeStr}</div>
+          ${!isRead ? '<div class="unread-badge"></div>' : ''}
+        </div>
+      </div>
+      <div class="mail-subject">${escH(mail.subject || '(No Subject)')}</div>
+    </div>`;
+  });
+
+  area.innerHTML = html;
+}
+
+// ── OPEN MAIL ──
+async function openMail(id) {
+  const area = document.getElementById('inboxArea');
+
+  // Mark as read
+  readIds.add(id);
+  localStorage.setItem('tmpmail_read', JSON.stringify([...readIds]));
+
+  area.innerHTML = `<div class="load-row"><div class="mini-spin"></div> Email load ho raha hai...</div>`;
+
+  try {
+    const url = `https://www.1secmail.com/api/v1/?action=readMessage&login=${currentUser}&domain=${currentDomain}&id=${id}`;
+    const res = await fetch(url);
+    const mail = await res.json();
+
+    const date = new Date(mail.date);
+    const hasHtml = mail.htmlBody && mail.htmlBody.trim().length > 0;
+
+    area.innerHTML = `
+    <div class="mail-detail">
+      <div class="detail-header">
+        <button class="detail-back" onclick="renderInbox()">← Wapas Inbox</button>
+        <div class="detail-subject">${escH(mail.subject || '(No Subject)')}</div>
+        <div class="detail-meta">
+          <div class="meta-item">From: <span>${escH(mail.from)}</span></div>
+          <div class="meta-item">To: <span>${escH(mail.to || currentEmail)}</span></div>
+          <div class="meta-item">Date: <span>${date.toLocaleString('en-IN')}</span></div>
+          ${mail.attachments?.length ? `<div class="meta-item">📎 <span>${mail.attachments.length} attachment(s)</span></div>` : ''}
+        </div>
+      </div>
+      ${hasHtml
+        ? `<div class="detail-body detail-html"><iframe srcdoc="${escAttr(mail.htmlBody)}" sandbox="allow-same-origin"></iframe></div>`
+        : `<div class="detail-body">${escH(mail.textBody || mail.body || '(Empty email)')}</div>`
+      }
+    </div>`;
+
+    // Re-render list below
+    document.getElementById('mailCount').textContent = mails.length;
+
+  } catch(e) {
+    area.innerHTML = `<div style="color:#f87171;padding:16px">❌ Email load nahi hua. Wapas jao.</div>
+    <button onclick="renderInbox()" style="margin:8px 0;background:transparent;border:1px solid #334;color:#9ea8b3;padding:8px 16px;border-radius:8px;cursor:pointer">← Back</button>`;
+  }
+}
+
+// ── UTILS ──
+function formatTime(date) {
+  const now = new Date();
+  const diff = Math.floor((now - date) / 1000);
+  if (diff < 60) return 'Abhi';
+  if (diff < 3600) return `${Math.floor(diff/60)}m pehle`;
+  if (diff < 86400) return `${Math.floor(diff/3600)}h pehle`;
+  return date.toLocaleDateString('en-IN');
+}
+
+function escH(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function escAttr(s) {
+  if (!s) return '';
+  return String(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function showToast(msg) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+</script>
+</body>
+</html>
